@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pedidos-deployment
+spec:
+  replicas: 2 # Escalabilidade básica: subindo 2 instâncias do Java!
+  selector:
+    matchLabels:
+      app: pedidos
+  template:
+    metadata:
+      labels:
+        app: pedidos
+    spec:
+      containers:
+        - name: pedidos
+          image: loja-veloz-servico-pedidos
+          imagePullPolicy: Never
+          envFrom:
+            - secretRef:
+                name: db-credentials
+            - configMapRef:
+                name: db-config
+          ports:
+            - containerPort: 8080
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: pedidos-service
+spec:
+  type: NodePort
+  selector:
+    app: pedidos
+  ports:
+    - port: 8080
+      targetPort: 8080
+      nodePort: 30081

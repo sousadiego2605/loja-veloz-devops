@@ -1,0 +1,58 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: loja_veloz_db
+    environment:
+      POSTGRES_USER: admin
+      POSTGRES_PASSWORD: adminpassword
+      POSTGRES_DB: lojaveloz
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - rede-loja
+
+  servico-pedidos:
+    build: ./servico-pedidos
+    container_name: pedidos_api
+    environment:
+      - DB_HOST=postgres
+      - DB_USER=admin
+      - DB_PASS=adminpassword
+    ports:
+      - "8081:8080"
+    depends_on:
+      - postgres
+    networks:
+      - rede-loja
+
+  servico-estoque:
+    build: ./servico-estoque
+    container_name: estoque_api
+    ports:
+      - "8082:8000"
+    networks:
+      - rede-loja
+
+  api-gateway:
+    image: nginx:alpine
+    container_name: gateway
+    volumes:
+      - ./api-gateway/nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "80:80"
+    depends_on:
+      - servico-pedidos
+      - servico-estoque
+    networks:
+      - rede-loja
+
+volumes:
+  pgdata:
+
+networks:
+  rede-loja:
+    driver: bridge
